@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บันทึกสุขภาพประจำวัน</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background:#f3f5f7;
+  margin:0;
+  padding:12px;
+}
+
+/* ทำให้เหมาะกับหน้าจอโทรศัพท์ */
+.container {
+  max-width: 420px;
+  margin: auto;
+}
+
+/* การ์ดสวย ๆ */
+.card {
+  background:white;
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+  margin-bottom:12px;
+}
+
+/* ช่องฟอร์มเรียงเป็นคอลัมน์เดียว (เหมาะกับมือถือ) */
+.grid {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.field {
+  display:flex;
+  flex-direction:column;
+}
+
+/* อินพุตใหญ่ขึ้น กดง่าย */
+input, textarea {
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  font-size:16px;   /* สำคัญมากสำหรับมือถือ */
+}
+
+/* ช่อง remark ใหญ่พอพิมพ์สบาย */
+textarea {
+  min-height: 90px;
+}
+
+/* ปุ่มใหญ่ กดง่าย */
+button {
+  width:100%;
+  background:#2563eb;
+  color:white;
+  border:none;
+  padding:12px;
+  border-radius:12px;
+  font-size:16px;
+  cursor:pointer;
+}
+
+/* ประวัติย้อนหลัง */
+.history-item {
+  background:#f8fafc;
+  border:1px solid #e5e7eb;
+  border-radius:12px;
+  padding:10px;
+  margin-bottom:8px;
+}
+
+.date {
+  color:#6b7280;
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="card">
+<h2>🩺 บันทึกสุขภาพ</h2>
+
+<div class="grid">
+
+  <div class="field">
+    <label>📅 วันที่</label>
+    <input type="date" id="date">
+  </div>
+
+  <div class="field">
+    <label>⏰ เวลา</label>
+    <input type="time" id="time">
+  </div>
+
+  <div class="field">
+    <label>🫁 ออกซิเจน (SpO₂ %)</label>
+    <input type="number" id="oxygen" placeholder="เช่น 98">
+  </div>
+
+  <div class="field">
+    <label>💓 ชีพจร (bpm)</label>
+    <input type="number" id="pulse" placeholder="เช่น 72">
+  </div>
+
+  <div class="field">
+    <label>🌡️ อุณหภูมิ (°C)</label>
+    <input type="number" step="0.1" id="temp" placeholder="เช่น 36.8">
+  </div>
+
+  <div class="field">
+    <label>💓 ความดัน (mmHg)</label>
+    <input type="text" id="bp" placeholder="เช่น 120/80">
+  </div>
+
+  <div class="field">
+    <label>📝 หมายเหตุ / Remark</label>
+    <textarea id="remark"
+      placeholder="เช่น อ่อนเพลียเล็กน้อย, วัดหลังตื่นนอน"></textarea>
+  </div>
+</div>
+
+<br>
+<button onclick="saveData()">💾 บันทึกข้อมูล</button>
+</div>
+
+<div class="card">
+<h3>📌 สรุปล่าสุด</h3>
+<div id="summary">ยังไม่มีข้อมูล</div>
+</div>
+
+<div class="card">
+<h3>🗂️ ประวัติย้อนหลัง</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+const now = new Date();
+document.getElementById("date").value = now.toISOString().split("T")[0];
+document.getElementById("time").value = now.toTimeString().slice(0,5);
+
+function saveData(){
+  const entry = {
+    date: document.getElementById("date").value,
+    time: document.getElementById("time").value,
+    oxygen: document.getElementById("oxygen").value,
+    pulse: document.getElementById("pulse").value,
+    temp: document.getElementById("temp").value,
+    bp: document.getElementById("bp").value,
+    remark: document.getElementById("remark").value
+  };
+
+  let log = JSON.parse(localStorage.getItem("healthLog") || "[]");
+  log.push(entry);
+  localStorage.setItem("healthLog", JSON.stringify(log));
+
+  showSummary(entry);
+  renderHistory();
+
+  document.getElementById("remark").value = "";
+}
+
+function showSummary(e){
+  document.getElementById("summary").innerHTML = `
+  📅 <b>${e.date}</b> ⏰ <b>${e.time || "-"}</b><br>
+  🫁 ออกซิเจน: <b>${e.oxygen || "-"}%</b><br>
+  💓 ชีพจร: <b>${e.pulse || "-"} bpm</b><br>
+  🌡️ อุณหภูมิ: <b>${e.temp || "-"}°C</b><br>
+  💓 ความดัน: <b>${e.bp || "-"}</b><br>
+  📝 หมายเหตุ: <b>${e.remark || "-"}</b>
+  `;
+}
+
+function renderHistory(){
+  let log = JSON.parse(localStorage.getItem("healthLog") || "[]");
+  const box = document.getElementById("history");
+  box.innerHTML = "";
+
+  log.slice().reverse().forEach(item => {
+    box.innerHTML += `
+      <div class="history-item">
+        <div class="date">${item.date} ${item.time || ""}</div>
+        🫁 ${item.oxygen || "-"}% |
+        💓 ${item.pulse || "-"} bpm |
+        🌡️ ${item.temp || "-"}°C |
+        💓 ${item.bp || "-"}<br>
+        📝 ${item.remark || "-"}
+      </div>
+    `;
+  });
+}
+
+renderHistory();
+</script>
+</body>
+</html>
